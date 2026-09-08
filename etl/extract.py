@@ -36,7 +36,7 @@ def load_conversions_data():
         cv.id as conversion_id,
         cv.amount,
         cv.conversion_date,
-        c.name as campaign_naSme,
+        c.name as campaign_name,
         l.industry
     FROM conversions cv
     JOIN campaigns c ON cv.campaign_id = c.id
