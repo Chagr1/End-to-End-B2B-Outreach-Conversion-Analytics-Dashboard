@@ -9,7 +9,7 @@ from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
 # 1. DATABASE CONNECTION
 # Replace with your actual MySQL credentials: "mysql+pymysql://user:password@localhost/dbname"
-DB_URL = os.getenv("DATABASE_URL", "mysql+pymysql://root:password@localhost/b2b_analytics")
+DB_URL = os.getenv("DATABASE_URL", "sqlite:///b2b_analytics.db")
 engine = create_engine(DB_URL, echo=False)
 Base = declarative_base()
 Session = sessionmaker(bind=engine)
