@@ -3,7 +3,7 @@ import pandas as pd
 from sqlalchemy import create_engine
 
 # MySQL Connection (Replace 'password' with your actual MySQL password)
-DB_URL = os.getenv("DATABASE_URL", "mysql+pymysql://root:password@localhost/b2b_analytics")
+DB_URL = os.getenv("DATABASE_URL", "sqlite:///b2b_analytics.db")
 engine = create_engine(DB_URL)
 
 def load_funnel_data():
