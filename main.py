@@ -15,7 +15,7 @@ def load_all_data():
     df_funnel = load_funnel_data()
     df_conversions = load_conversions_data()
     
-    # Tarih formatlarını garanti altına alalım
+    # Ensure datetime format for filtering
     df_funnel['timestamp'] = pd.to_datetime(df_funnel['timestamp'])
     df_conversions['conversion_date'] = pd.to_datetime(df_conversions['conversion_date'])
     return df_funnel, df_conversions
@@ -23,11 +23,11 @@ def load_all_data():
 df_funnel, df_conversions = load_all_data()
 
 # ==========================================
-# YENİ: SIDEBAR (KENAR ÇUBUĞU) FİLTRELERİ
+# SIDEBAR FILTERS
 # ==========================================
 st.sidebar.header("🎯 Dashboard Filters")
 
-# Tarih Filtresi
+# Date Filter
 min_date = df_funnel['timestamp'].min().date()
 max_date = df_funnel['timestamp'].max().date()
 start_date, end_date = st.sidebar.date_input(
@@ -37,18 +37,18 @@ start_date, end_date = st.sidebar.date_input(
     max_value=max_date
 )
 
-# Sektör Filtresi
+# Industry Filter
 industries = df_funnel['industry'].unique().tolist()
 selected_industries = st.sidebar.multiselect("Select Industry", options=industries, default=industries)
 
-# Kampanya Türü Filtresi
+# Campaign Type Filter
 campaign_types = df_funnel['campaign_type'].unique().tolist()
 selected_campaigns = st.sidebar.multiselect("Select Campaign Type", options=campaign_types, default=campaign_types)
 
 # ==========================================
-# YENİ: FİLTRELERİ VERİLERE UYGULAMA
+# APPLY FILTERS TO DATA
 # ==========================================
-# Funnel verisini filtrele
+# Filter funnel data
 funnel_mask = (
     (df_funnel['timestamp'].dt.date >= start_date) &
     (df_funnel['timestamp'].dt.date <= end_date) &
@@ -57,17 +57,48 @@ funnel_mask = (
 )
 filtered_df_funnel = df_funnel[funnel_mask]
 
-# Conversion verisini filtrele
+# Filter conversion data
+# Note: campaign_type is not in the conversion table, only campaign_name.
+# Filtering by industry and date.
 conv_mask = (
     (df_conversions['conversion_date'].dt.date >= start_date) &
     (df_conversions['conversion_date'].dt.date <= end_date) &
     (df_conversions['industry'].isin(selected_industries))
-    # Not: conversion tablosunda campaign_type çekilmemiş, sadece campaign_name var. 
-    # Sektör ve tarih üzerinden daraltma yapıyoruz.
 )
 filtered_df_conversions = df_conversions[conv_mask]
 
-# 3. DATA TRANSFORMATION (ETL) - FİLTRELİ VERİLER İLE
+# ==========================================
+# CSV EXPORT SECTION
+# ==========================================
+st.sidebar.markdown("---") # Adds a divider line
+st.sidebar.subheader("📥 Download Data")
+
+# Cache the conversion process for performance
+@st.cache_data
+def convert_df_to_csv(df):
+    return df.to_csv(index=False).encode('utf-8')
+
+# Convert filtered data to CSV format
+csv_funnel = convert_df_to_csv(filtered_df_funnel)
+csv_conversions = convert_df_to_csv(filtered_df_conversions)
+
+# 1. Button: Download Funnel (Interaction) Data
+st.sidebar.download_button(
+    label="Download Funnel Data (CSV)",
+    data=csv_funnel,
+    file_name='b2b_funnel_data.csv',
+    mime='text/csv',
+)
+
+# 2. Button: Download Conversion (Sales) Data
+st.sidebar.download_button(
+    label="Download Conversion Data (CSV)",
+    data=csv_conversions,
+    file_name='b2b_conversion_data.csv',
+    mime='text/csv',
+)
+
+# 3. DATA TRANSFORMATION (ETL) - WITH FILTERED DATA
 kpis = calculate_kpis(filtered_df_funnel, filtered_df_conversions)
 funnel_df = get_funnel_data(filtered_df_funnel, filtered_df_conversions)
 time_series_df = get_time_series_data(filtered_df_funnel)
